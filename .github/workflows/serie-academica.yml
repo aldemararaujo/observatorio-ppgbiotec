@@ -1,0 +1,33 @@
+name: Validar série acadêmica e rede histórica
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/serie-academica.yml'
+permissions:
+  contents: write
+concurrency:
+  group: ppgbiotec-serie-academica
+  cancel-in-progress: false
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 validar.py
+      - run: python3 serie_academica.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-academicas
+          path: |
+            serie_academica-resultado.json
+            rede_historica-resultado.json
+      - name: Registrar somente agregados e diagnósticos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/serie_academica.json data/serie_academica.js data/rede_historica.json data/rede_historica.js
+          git diff --cached --quiet || git commit -m "Registra resultados verificados de séries acadêmicas e rede"
+          git push origin HEAD:main
