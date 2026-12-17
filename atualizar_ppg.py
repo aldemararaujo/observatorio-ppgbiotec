@@ -18,7 +18,7 @@ def compare(before,old_a,after,new_a):
     require(project_years(old_a)<=project_years(new_a),'Perda de ano-base de projeto previamente confirmado')
 def run():
     old=load('dados.json');prior=load('validacao.json')
-    filepaths=['dados.json','dados.js','validacao.json','validacao.js']
+    filepaths=['dados.json','dados.js','validacao.json','validacao.js','duplicidades.json','duplicidades.js']
     backups={p:(BASE/p).read_bytes() for p in filepaths}
     try:
         subprocess.run([sys.executable,str(ROOT/'coletar.py')],check=True,cwd=ROOT)
@@ -26,6 +26,7 @@ def run():
         new=load('dados.json');audit=load('validacao.json')
         validar_auditoria(audit,new,(BASE/'dados.json').read_bytes())
         compare(old,prior,new,audit)
+        subprocess.run([sys.executable,str(ROOT/'auditar_duplicidades.py')],check=True,cwd=ROOT)
         subprocess.run([sys.executable,str(ROOT/'validar.py')],check=True,cwd=ROOT)
         subprocess.run(['node','testar.mjs'],check=True,cwd=ROOT)
     except Exception:
