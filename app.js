@@ -132,8 +132,8 @@ function revisao(){
  title('Revisão de usuários','Roteiro para homologação por coordenação, NITs, docentes, discentes e pesquisadores.');
  notice('Validação técnica não substitui avaliação de usuários reais. A homologação institucional permanece pendente até a participação e aceite dos responsáveis.');
  const items=['A coordenação confere totais e significado do ano-base.','O NIT revisa um caso de correspondência INPI e um registro pendente.','O pesquisador busca uma produção e retorna ao projeto vinculado.','O usuário móvel testa menu, filtros, cartões e paginação.','O usuário em tela grande compara instituições e exporta CSV.','O responsável confirma ausência de dados pessoais desnecessários.','O responsável registra erro, evidência e prioridade de correção.'];
- const a=panel('Lista de verificação de homologação','Marque os itens após testá-los. A seleção fica apenas na sessão e pode ser exportada.');
- const controls=items.map(t=>{let cb=e('input');cb.type='checkbox';let l=e('label',undefined,'selection-control');l.append(cb,document.createTextNode(t));return [cb,l,t]});
+ const a=panel('Lista de verificação de homologação','Marque os itens após testá-los. A seleção fica apenas na sessão e pode ser exportada.');a.className+=' review-checklist';
+ const controls=items.map(t=>{let cb=e('input');cb.type='checkbox';let l=e('label',undefined,'selection-control');l.append(cb,e('span',t));return [cb,l,t]});
  controls.forEach(x=>a.append(x[1]));a.append(btn('Exportar checklist CSV',()=>csv('homologacao-ppgbiotec.csv',['Teste','Resultado'],controls.map(([cb,,t])=>[t,cb.checked?'Verificado pelo usuário':'Pendente'])),'secondary'));V.append(a);
  const b=panel('Como registrar retorno');b.append(p('Registre o navegador, a largura da tela, a página, a ação realizada, o resultado esperado e o resultado observado. Não inclua nomes de discentes ou outros dados pessoais.'),link('Consultar histórico de versões','#versoes'),link('Consultar etapas e pendências','#planejamento'));V.append(b)
 }
