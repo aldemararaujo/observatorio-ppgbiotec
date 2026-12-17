@@ -28,3 +28,6 @@ if validation.exists():
 
 from validar_etapas import validate
 validate()
+
+from auditar_duplicidades import validar as validar_duplicidades
+validar_duplicidades()
