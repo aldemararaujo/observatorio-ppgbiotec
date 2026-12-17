@@ -1,0 +1,28 @@
+name: Piloto de colaboração e impacto PPGBiotec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/piloto-impacto.yml'
+permissions:
+  contents: write
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 validar.py
+      - run: python3 piloto_impacto.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: piloto-bibliometrico
+          path: data/impacto.json
+      - name: Registrar resultados do piloto
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/impacto.json data/impacto.js
+          git diff --cached --quiet || git commit -m "Registra piloto bibliométrico de título e DOI"
+          git push origin HEAD:"$GITHUB_REF_NAME"
