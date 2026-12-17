@@ -1,22 +1,27 @@
-# Observatório PPG-Biotec
+# Observatório PPGBIOTEC
 
-Observatório independente de acompanhamento da produção científica, tecnológica e acadêmica do Programa de Pós-Graduação em Biotecnologia em Saúde Humana e Animal, em rede.
+Observatório independente do Programa Profissional de Pós-Graduação em Biotecnologia em Saúde Humana e Animal (UECE), código CAPES 22003010028P7, identificador API 205534.
 
-- Painel: https://aldemararaujo.github.io/observatorio-ppgbiotec/
-- Versão inicial: 0.1.0 (quarta-feira, 16/12/2026).
-- Desenvolvimento: Aldemar Araujo Castro, com auxílio do ChatGPT (OpenAI).
+Desenvolvimento: Aldemar Araujo Castro, com auxílio da inteligência artificial ChatGPT, da OpenAI. Projeto inspirado na arquitetura do UnciData, mas independente dele. Não constitui portal oficial da UECE ou da CAPES.
 
-## Escopo e fontes
+## Versão 0.1.0
 
-O recorte proposto usa o ID de programa 205534 e o código CAPES 22003010028P7, identificados no cadastro público consultado pelo UnciData. A documentação da CAPES confirma a faceta id-programa. A primeira coleta deverá confirmar os identificadores e a cobertura nacional, sem restringir a UNCISAL ou a outra instituição. A fonte principal é a [API pública Sucupira](https://apigw-proxy.capes.gov.br/observatorio/documentacao).
+Quarta-feira, 16/12/2026. Consulte a auditoria inicial em [auditoria.md](auditoria.md). A extração de confirmação produziu 2.715 registros de produção intelectual, 141 trabalhos de conclusão, 197 registros de projetos e 231 registros de disciplinas. Os CSV acadêmicos completos de 2024 resultaram em 48 docentes e 92 discentes distintos (93 registros discentes). A versão inclui apenas agregados acadêmicos: não há nomes, documentos ou IDs individuais de docentes ou discentes. O projeto não contém credenciais.
 
-O painel é uma iniciativa de acompanhamento, não um portal oficial do programa ou da CAPES. Não publica dados pessoais de autores, discentes ou pesquisadores. Registros e vínculos do INPI requerem verificação própria.
+## Como utilizar
 
-## Execução
+Abra `index.html` diretamente ou execute `python -m http.server 8000` e abra `http://localhost:8000`. A interface inclui panorama, rede, acervo, projetos, docentes e discentes, disciplinas, comparação, NIT, INPI, metodologia, recomendações, sobre, como usar, versões e planejamento. Filtros locais e exportações CSV não requerem serviço externo.
 
-- Abra a raiz com `python3 -m http.server 8000` e consulte http://localhost:8000/.
-- `python3 validar.py` verifica a estrutura e consistência da base, inclusive o estado sem coleta.
-- `python3 atualizar.py` prepara uma coleta com validações de escopo, paginação, vínculos e proteção contra perda de dados.
-- GitHub Pages serve a raiz da branch main. A rotina de coleta é inicialmente manual e deve ser testada antes de ativar recorrência.
+## Publicação
 
-O arquivo `dados.json` contém uma fotografia independente das fontes. Sem coleta validada não são apresentados totais numéricos. Consulte a área Histórico e o planejamento do site para as próximas etapas.
+Repositório independente: aldemararaujo/observatorio-ppgbiotec. Em Settings > Pages, escolha Deploy from a branch, main, /(root). Verifique o endereço retornado pelo GitHub e os links de navegação. Não alterar o repositório UnciData.
+
+## Dados e atualização
+
+A base `data/dados.json` é espelhada em `data/dados.js` para permitir conteúdo offline. Registros de produção: ID, ano-base, instituição declarada, tipo, subtipo, título. Projetos: ID, nome, área, linha, natureza, instituição. Disciplinas: ID, nome, área, grau, créditos, tipo, instituição. `data/academico.json` contém exclusivamente contagens agregadas, também espelhadas em JavaScript. O arquivo de metadados registra fontes, rede, histórico e planejamento.
+
+`python coletar.py` gera uma nova coleta das rotas Sucupira, verificando o nome do programa, IDs, limite de paginação e ausência de perda de IDs desde a versão anterior. `python coletar.py --academico` lê os arquivos completos de 2024 em fluxo, seleciona somente o programa e produz contagens; não guarda os registros brutos. Revise os resultados antes de publicar. `python validar.py` verifica a conformidade local e a correspondência JSON/JS. A atualização recorrente deve ser ativada após validação aprofundada, em especial consultas anuais e vínculo entre projetos e produção, preservando a última versão validada em caso de falha.
+
+## Limitações
+
+Não interpretar contagem de registros como obras distintas, produtividade, número de patentes concedidas ou projetos ativos; atribuição da IES declarada não equivale a coautoria. A composição histórica da rede anterior a 2021 e posterior a 2024 permanece a verificar. Os 61 registros classificados como patente não foram confrontados individualmente com o INPI. Docentes e discentes são do ano-base 2024, não a população atual. Não há vínculo automático projeto-produção ou integração bibliométrica confirmados. Ver o planejamento no próprio observatório.
