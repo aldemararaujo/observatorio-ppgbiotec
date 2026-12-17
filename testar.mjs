@@ -18,8 +18,8 @@ const aside=new Element('aside'),loc={hash:'#panorama'},win={scrollTo(){},matchM
 const doc={body:new Element('body'),addEventListener(){},createTextNode:x=>String(x),createElement:t=>new Element(t),getElementById:i=>id[i],querySelector:s=>s==='aside'?aside:null,querySelectorAll:()=>[],title:''};
 let sandbox={window:win,document:doc,location:loc,history:{replaceState(a,b,h){loc.hash=h}},Intl,URLSearchParams,URL,Blob,Node:Element,setTimeout,console};
 vm.createContext(sandbox);
-for(let f of ['data/dados.js','data/academico.js','data/meta.js',...['validacao','serie_academica','rede_historica','inpi','impacto','coletas','final'].map(x=>'data/'+x+'.js').filter(x=>fs.existsSync(x)),'app.js'])vm.runInContext(fs.readFileSync(f,'utf8'),sandbox,{filename:f});
-const F=n=>new Intl.NumberFormat('pt-BR').format(n);const d=win.PPGDATA;const routes=['panorama','rede','comparar','acervo','projetos','academico','disciplinas','nit','inpi','impacto','validacao','revisao','final','fontes','recomendacoes','versoes','planejamento','sobre','como-usar'];
+for(let f of ['data/dados.js','data/academico.js','data/meta.js',...['validacao','serie_academica','rede_historica','inpi','impacto','coletas','final','duplicidades'].map(x=>'data/'+x+'.js').filter(x=>fs.existsSync(x)),'app.js'])vm.runInContext(fs.readFileSync(f,'utf8'),sandbox,{filename:f});
+const F=n=>new Intl.NumberFormat('pt-BR').format(n);const d=win.PPGDATA;const routes=['panorama','rede','comparar','acervo','projetos','academico','disciplinas','nit','inpi','impacto','validacao','duplicidades','revisao','final','fontes','recomendacoes','versoes','planejamento','sobre','como-usar'];
 for(let page of routes){loc.hash='#'+page;win.onhashchange();assert.equal(id.view.querySelectorAll('h1').length,1,page);assert.ok(id.view.textContent.length>40,page)}
 loc.hash='#acervo?ies=CESMAC';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(d.producoes.filter(r=>r[2]==='CESMAC').length)+' registros');
 loc.hash='#acervo';win.onhashchange();let input=id.view.querySelector('input');input.value='NAOEXISTE-ZZZJQUI';input.oninput();assert.equal(id.view.querySelector('.result').textContent,'0 registros');
@@ -32,4 +32,8 @@ if(win.PPGAUDIT?.status==='validada'){
   if(pr){loc.hash='#acervo?projeto='+pr.id;win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,new Intl.NumberFormat('pt-BR').format(pr.intelectual.length+pr.conclusoes.length)+' registros');loc.hash='#projetos?id='+pr.id;win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,'1 registros')}
   assert.equal(a.projetos.length,d.projetos.length);
 }
-console.log('19 rotas, filtros e página de validação: teste lógico OK.');
+const dup=win.PPGDUP;assert.ok(dup&&dup.resumo.ids_preservados===d.producoes.length);
+loc.hash='#duplicidades?prioridade=alta';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(dup.resumo.prioridades.alta||0)+' registros');
+loc.hash='#duplicidades?estritos=sim';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(dup.resumo.grupos_com_estritos)+' registros');
+loc.hash='#duplicidades?documento=sim';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(dup.grupos.filter(g=>g.documentos_repetidos.length).length)+' registros');
+console.log('20 rotas, filtros e página de validação: teste lógico OK.');
