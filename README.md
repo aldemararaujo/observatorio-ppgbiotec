@@ -4,6 +4,10 @@ Observatório independente do Programa Profissional de Pós-Graduação em Biote
 
 Desenvolvimento: Aldemar Araujo Castro, com auxílio da inteligência artificial ChatGPT, da OpenAI. Projeto inspirado na arquitetura do UnciData, mas independente dele. Não constitui portal oficial da UECE ou da CAPES.
 
+## Versão 0.1.2
+
+Quarta-feira, 16/12/2026. Identificação do PPGBiotec junto ao nome completo no título principal do observatório. Sem alterações na base científica.
+
 ## Versão 0.1.1
 
 Quarta-feira, 16/12/2026. A [publicação independente no GitHub Pages](https://aldemararaujo.github.io/observatorio-ppgbiotec/) foi confirmada e os testes automatizados passaram. Esta revisão alinha os filtros do panorama com a contagem de produção intelectual (sem trabalhos de conclusão) e exibe IDs e anos-base sem separadores de milhares. A base científica permanece inalterada.
