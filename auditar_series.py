@@ -198,7 +198,13 @@ def audit():
     except Exception as exc:
         out['status']='pendente';out['motivo']=str(exc) if isinstance(exc,ValueError) else 'Consulta oficial interrompida: '+type(exc).__name__
         print('AUDITORIA NÃO VALIDADA:',out['motivo'],flush=True)
-    out['rede_historica']=network_history()
+    if os.getenv('PPG_SKIP_NETWORK_HISTORY')=='1':
+        historic=DATA/'rede_historica.json'
+        previous=DATA/'validacao.json'
+        if historic.exists():out['rede_historica']=json.loads(historic.read_text())['anos']
+        elif previous.exists():out['rede_historica']=json.loads(previous.read_text())['rede_historica']
+        else:out['rede_historica']=[{'ano':y,'status':'pendente','motivo':'Consulta suplementar não executada nesta coleta'} for y in range(2013,2021)]
+    else:out['rede_historica']=network_history()
     return out,d
 
 def validar_auditoria(a,d,raw):

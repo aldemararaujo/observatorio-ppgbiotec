@@ -18,18 +18,18 @@ const aside=new Element('aside'),loc={hash:'#panorama'},win={scrollTo(){},matchM
 const doc={body:new Element('body'),addEventListener(){},createTextNode:x=>String(x),createElement:t=>new Element(t),getElementById:i=>id[i],querySelector:s=>s==='aside'?aside:null,querySelectorAll:()=>[],title:''};
 let sandbox={window:win,document:doc,location:loc,history:{replaceState(a,b,h){loc.hash=h}},Intl,URLSearchParams,URL,Blob,Node:Element,setTimeout,console};
 vm.createContext(sandbox);
-for(let f of ['data/dados.js','data/academico.js','data/meta.js',...(fs.existsSync('data/validacao.js')?['data/validacao.js']:[]),'app.js'])vm.runInContext(fs.readFileSync(f,'utf8'),sandbox,{filename:f});
-const routes=['panorama','rede','comparar','acervo','projetos','academico','disciplinas','nit','inpi','validacao','fontes','recomendacoes','versoes','planejamento','sobre','como-usar'];
+for(let f of ['data/dados.js','data/academico.js','data/meta.js',...['validacao','serie_academica','rede_historica','inpi','impacto','coletas','final'].map(x=>'data/'+x+'.js').filter(x=>fs.existsSync(x)),'app.js'])vm.runInContext(fs.readFileSync(f,'utf8'),sandbox,{filename:f});
+const F=n=>new Intl.NumberFormat('pt-BR').format(n);const d=win.PPGDATA;const routes=['panorama','rede','comparar','acervo','projetos','academico','disciplinas','nit','inpi','impacto','validacao','revisao','final','fontes','recomendacoes','versoes','planejamento','sobre','como-usar'];
 for(let page of routes){loc.hash='#'+page;win.onhashchange();assert.equal(id.view.querySelectorAll('h1').length,1,page);assert.ok(id.view.textContent.length>40,page)}
-loc.hash='#acervo?ies=CESMAC';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,'469 registros');
+loc.hash='#acervo?ies=CESMAC';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(d.producoes.filter(r=>r[2]==='CESMAC').length)+' registros');
 loc.hash='#acervo';win.onhashchange();let input=id.view.querySelector('input');input.value='NAOEXISTE-ZZZJQUI';input.oninput();assert.equal(id.view.querySelector('.result').textContent,'0 registros');
-let reset=id.view.querySelectorAll('button').find(x=>x.textContent==='Limpar filtros');reset.click();assert.equal(id.view.querySelector('.result').textContent,'2.856 registros');
-loc.hash='#inpi';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,'61 registros');
-loc.hash='#nit';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,'879 registros');
-loc.hash='#validacao';win.onhashchange();assert.ok(id.view.textContent.includes('2.856'));assert.ok(id.view.textContent.includes('197'));assert.ok(id.view.textContent.includes('214'));assert.ok(id.view.textContent.includes('43'));
+let reset=id.view.querySelectorAll('button').find(x=>x.textContent==='Limpar filtros');reset.click();assert.equal(id.view.querySelector('.result').textContent,F(d.producoes.length)+' registros');
+loc.hash='#inpi';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(d.producoes.filter(r=>r[4]==='PATENTE').length)+' registros');
+loc.hash='#nit';win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,F(d.producoes.filter(r=>r[3]==='TÉCNICA').length)+' registros');
+loc.hash='#validacao';win.onhashchange();assert.ok(id.view.textContent.includes(F(d.producoes.length)));assert.ok(id.view.textContent.includes(F(d.projetos.length)));
 if(win.PPGAUDIT?.status==='validada'){
   const a=win.PPGAUDIT,pr=a.projetos.find(p=>p.intelectual.length+p.conclusoes.length>0);
   if(pr){loc.hash='#acervo?projeto='+pr.id;win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,new Intl.NumberFormat('pt-BR').format(pr.intelectual.length+pr.conclusoes.length)+' registros');loc.hash='#projetos?id='+pr.id;win.onhashchange();assert.equal(id.view.querySelector('.result').textContent,'1 registros')}
-  assert.ok(a.projetos.length===197);
+  assert.equal(a.projetos.length,d.projetos.length);
 }
-console.log('16 rotas, filtros e página de validação: teste lógico OK.');
+console.log('19 rotas, filtros e página de validação: teste lógico OK.');

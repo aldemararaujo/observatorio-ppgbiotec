@@ -1,0 +1,1 @@
+window.PPGCOLETAS=[{"data":"quarta-feira, 16/12/2026 22:22","status":"validada","execucao":"49949495648","coleta_anterior":"quarta-feira, 16/12/2026 21:04","coleta_nova":"quarta-feira, 16/12/2026 22:20","contagens":{"producoes":2856,"projetos":197,"disciplinas":231},"vinculos":120}];

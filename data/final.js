@@ -1,0 +1,1 @@
+window.PPGFINAL={"etapas":11,"status":"validada","data":"quarta-feira, 16/12/2026 22:24","execucao":"49950160141","testes":["validação estrutural dos JSON e espelhos","19 rotas lógicas","navegação e responsividade em 360 e 1440 pixels","navegação projeto/acervo"],"homologacao_usuario":"pendente"};
