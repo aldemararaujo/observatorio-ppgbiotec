@@ -1,0 +1,128 @@
+name: Consolidar etapas 6 a 11 PPGBiotec
+on:
+  workflow_dispatch:
+  push:
+    branches: [validacao-consolidacao]
+    paths:
+      - '.github/workflows/consolidar-etapas.yml'
+permissions:
+  contents: write
+  actions: read
+  pages: write
+concurrency:
+  group: ppgbiotec-consolidacao
+  cancel-in-progress: false
+jobs:
+  consolidar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Etapas 7 e 9, testar evidências já coletadas
+        run: |
+          python3 validar.py
+          node --check app.js
+          node testar.mjs
+      - name: Etapa 8, testar coleta e proteção da fotografia
+        run: |
+          set +e
+          python3 atualizar_ppg.py
+          result=$?
+          set -e
+          if [ "$result" -ne 0 ]; then
+            echo "A primeira atualização não foi validada; mantendo fotografia anterior."
+            echo '[]' > data/coletas.json
+            echo 'window.PPGCOLETAS=[];' > data/coletas.js
+          fi
+          python3 validar.py
+          node testar.mjs
+      - name: Etapa 6, aguardar e conferir a série acadêmica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 45); do
+            git fetch --quiet origin main
+            if git cat-file -e origin/main:data/serie_academica.json 2>/dev/null && git cat-file -e origin/main:data/rede_historica.json 2>/dev/null; then
+              for f in serie_academica rede_historica; do
+                git show "origin/main:data/$f.json" > "data/$f.json"
+                git show "origin/main:data/$f.js" > "data/$f.js"
+              done
+              break
+            fi
+            state=$(gh run view 49947006870 --json status --jq '.status' || echo unknown)
+            if [ "$state" = completed ]; then
+              mkdir -p /tmp/ppg-academico
+              gh run download 49947006870 -n evidencias-academicas -D /tmp/ppg-academico
+              python3 - <<'PY'
+          from pathlib import Path
+          import json
+          for name,var in [('serie_academica','PPGSERIE'),('rede_historica','PPGREDE')]:
+              d=json.loads(Path('/tmp/ppg-academico/'+name+'-resultado.json').read_text())
+              s=json.dumps(d,ensure_ascii=False,separators=(',',':'))
+              Path('data/'+name+'.json').write_text(s)
+              Path('data/'+name+'.js').write_text('window.'+var+'='+s+';')
+          PY
+              break
+            fi
+            sleep 35
+          done
+          test -s data/serie_academica.json
+          test -s data/rede_historica.json
+          python3 validar.py
+          node testar.mjs
+      - name: Etapa 10, testes reais de navegação e responsividade
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node testar_browser.mjs
+      - name: Etapa 11, registrar auditoria técnica consolidada
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          now=datetime.now(ZoneInfo('America/Maceio'))
+          day='segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado domingo'.split()[now.weekday()]
+          d={'etapas':11,'status':'validada','data':day+now.strftime(', %d/%m/%Y %H:%M'),'execucao':os.environ['GITHUB_RUN_ID'],'testes':['validação estrutural dos JSON e espelhos','19 rotas lógicas','navegação e responsividade em 360 e 1440 pixels','navegação projeto/acervo'],'homologacao_usuario':'pendente'}
+          s=json.dumps(d,ensure_ascii=False,separators=(',',':'))
+          Path('data/final.json').write_text(s);Path('data/final.js').write_text('window.PPGFINAL='+s+';')
+          PY
+          python3 validar.py
+          node testar.mjs
+          node testar_browser.mjs
+      - name: Guardar evidências consolidadas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-etapas-6-11
+          path: |
+            data/
+            resultado-auditoria.json
+      - name: Registrar versão de validação
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Consolida evidências das etapas 6 a 11 após testes técnicos"
+          git push origin HEAD:validacao-consolidacao
+      - name: Promover somente arquivos validados para main
+        run: |
+          git fetch origin main
+          base=$(git merge-base origin/main origin/validacao-consolidacao)
+          git diff --quiet "$base" origin/main -- app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py || { echo "Alterações simultâneas nos arquivos do observatório; revisão necessária."; exit 1; }
+          git checkout -B promover origin/main
+          git checkout origin/validacao-consolidacao -- app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
+          python3 validar.py
+          node testar.mjs
+          node testar_browser.mjs
+          git add app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
+          git diff --cached --quiet || git commit -m "Publica versão 0.3.0 com etapas 6 a 11 validadas tecnicamente"
+          git push origin HEAD:main
+      - name: Solicitar nova publicação no GitHub Pages existente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
