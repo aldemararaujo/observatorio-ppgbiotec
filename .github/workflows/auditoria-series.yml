@@ -1,0 +1,35 @@
+name: Auditar séries e vínculos PPGBiotec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/auditoria-series.yml'
+permissions:
+  contents: write
+concurrency:
+  group: auditoria-series-ppgbiotec
+  cancel-in-progress: false
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar base anterior
+        run: python3 validar.py
+      - name: Confrontar séries e vínculos com CAPES
+        run: python3 auditar_series.py
+      - name: Guardar evidências da execução
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-series-ppgbiotec
+          path: resultado-auditoria.json
+          if-no-files-found: warn
+      - name: Registrar auditoria validada no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/validacao.json data/validacao.js
+          git diff --cached --quiet || git commit -m "Registra evidências de séries e vínculos CAPES validadas"
+          git push origin HEAD:main
