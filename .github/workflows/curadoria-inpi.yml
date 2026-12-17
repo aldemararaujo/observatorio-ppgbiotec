@@ -1,0 +1,31 @@
+name: Curadoria documental INPI PPGBiotec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/curadoria-inpi.yml'
+permissions:
+  contents: write
+concurrency:
+  group: ppgbiotec-curadoria-inpi
+  cancel-in-progress: false
+jobs:
+  curadoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 validar.py
+      - run: python3 curadoria_inpi.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-inpi
+          path: resultado-inpi.json
+      - name: Registrar curadoria sem dados pessoais
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/inpi.json data/inpi.js
+          git diff --cached --quiet || git commit -m "Registra auditoria documental de títulos e processos do INPI"
+          git push origin HEAD:"$GITHUB_REF_NAME"
