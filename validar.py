@@ -16,3 +16,12 @@ assert set(a['discentes']['por_ies'])<=set(['UECE','UESPI','CESMAC','UNINTA'])
 assert json.loads((p/'data/dados.js').read_text().removeprefix('window.PPGDATA=').removesuffix(';'))==d
 assert json.loads((p/'data/academico.js').read_text().removeprefix('window.PPGACAD=').removesuffix(';'))==a
 print('Validação OK:',len(d['producoes']),'produções/trabalhos;',len(d['projetos']),'projetos;',len(d['disciplinas']),'disciplinas; docentes e discentes agregados.')
+
+# A auditoria só pode acompanhar a mesma fotografia. Arquivos ausentes significam etapa pendente.
+validation=p/'data/validacao.json';mirror=p/'data/validacao.js'
+if validation.exists():
+    from auditar_series import validar_auditoria
+    audit=json.loads(validation.read_text())
+    assert mirror.exists() and json.loads(mirror.read_text().removeprefix('window.PPGAUDIT=').strip().removesuffix(';'))==audit
+    validar_auditoria(audit,d,(p/'data/dados.json').read_bytes())
+    print('Auditoria de séries e vínculos: OK')
