@@ -1,0 +1,71 @@
+name: Validar e publicar etapa 12 PPGBiotec
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/validar-duplicidades.yml'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: ppgbiotec-atualizacao-semanal
+  cancel-in-progress: false
+jobs:
+  validar:
+    if: github.ref_name == 'validacao-duplicidades'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reproduzir triagem e validar os dados
+        run: |
+          python3 auditar_duplicidades.py
+          python3 validar.py
+          node --check app.js
+          node testar.mjs
+      - name: Testar navegação e responsividade em Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node testar_browser.mjs
+      - name: Guardar evidências
+        uses: actions/upload-artifact@v4
+        with:
+          name: triagem-duplicidades-validada
+          path: |
+            data/duplicidades.json
+            data/duplicidades.js
+      - name: Promover apenas os arquivos validados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/duplicidades.json data/duplicidades.js
+          git commit -m "Gerar triagem validada das duplicidades"
+          git push origin HEAD:validacao-duplicidades
+          git fetch origin main validacao-duplicidades
+          base=$(git merge-base origin/main origin/validacao-duplicidades)
+          git diff --quiet "$base" origin/main -- auditar_duplicidades.py data/meta.js index.html app.js validar.py atualizar_ppg.py testar.mjs testar_browser.mjs README.md data/duplicidades.json data/duplicidades.js data/dados.json data/validacao.json data/inpi.json data/impacto.json
+          git checkout -B promover origin/main
+          git checkout origin/validacao-duplicidades -- auditar_duplicidades.py data/meta.js index.html app.js validar.py atualizar_ppg.py testar.mjs testar_browser.mjs README.md data/duplicidades.json data/duplicidades.js
+          python3 validar.py
+          node testar.mjs
+          git commit -m "Publicar PPGBiotec v0.4.0: etapa 12 e planejamento 13 a 21"
+          git push origin HEAD:main
+      - name: Confirmar publicação GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          expected=$(git rev-parse HEAD)
+          for i in $(seq 1 30); do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.status' || echo unknown)
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit' || echo unknown)
+            if [ "$sha" = "$expected" ] && [ "$status" = built ]; then
+              echo "Publicação confirmada para PPGBiotec 0.4.0."
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
