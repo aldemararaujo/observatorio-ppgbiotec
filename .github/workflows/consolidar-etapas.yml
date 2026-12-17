@@ -2,7 +2,6 @@ name: Consolidar etapas 6 a 11 PPGBiotec
 on:
   workflow_dispatch:
   push:
-    branches: [validacao-consolidacao]
     paths:
       - '.github/workflows/consolidar-etapas.yml'
 permissions:
@@ -14,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   consolidar:
+    if: github.ref_name == 'validacao-consolidacao'
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
