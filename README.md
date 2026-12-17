@@ -45,3 +45,9 @@ A página **Validação dos dados** apresenta contagens por ano-base, IDs distin
 ## Versão 0.3.0: etapas 6 a 11
 
 Série acadêmica anual de 2021 a 2024 com confronto dos volumes nacionais e deduplicação por pessoa sem publicação de identificador. Triagem INPI com títulos normalizados, data e entidade depositante; correspondência documental não prova vigência. Piloto bibliométrico Crossref/OpenAlex sem extrapolação ou publicação de dados de autoria. O painel de revisão oferece roteiro de homologação; nenhum usuário externo foi simulado. A página de auditoria final apresenta resultados e pendências. A atualização semanal conserva dados e vínculos anteriores se qualquer verificação primária falhar. Não são necessários serviços pagos. Veja as evidências e o estado efetivo das fontes nas páginas do observatório.
+
+## Versão 0.4.0: etapas 12 a 21
+
+A etapa 12 introduz a página Curadoria de duplicidades, com prioridade por coincidência estrita e evidências documentais já verificadas. Execute `python3 auditar_duplicidades.py` para atualizar a triagem e `python3 validar.py` para verificar a fotografia, os grupos e o espelho. Os títulos normalizados coincidentes são candidatos à investigação, não obras idênticas confirmadas. Os documentos INPI/DOI são reutilizados apenas se a referência do registro corresponder à base atual. Nenhum ID é removido. Confirmação documental individual e homologação humana permanecem pendentes. A coleta semanal regenera a triagem conservando os arquivos anteriores em caso de falha.
+
+O planejamento registra as etapas 12 a 21: curadoria de duplicidades, indicadores acadêmicos, INPI, Crossref/OpenAlex, redes de colaboração, indicadores estratégicos, avaliação CAPES, relatórios automatizados, homologação e versão 1.0.0.
