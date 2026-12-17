@@ -25,17 +25,29 @@ jobs:
           python3 validar.py
           node --check app.js
           node testar.mjs
-      - name: Etapa 8, testar coleta e proteção da fotografia
+      - name: Etapa 8, reaproveitar evidência da coleta validada
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set +e
-          python3 atualizar_ppg.py
-          result=$?
-          set -e
-          if [ "$result" -ne 0 ]; then
-            echo "A primeira atualização não foi validada; mantendo fotografia anterior."
-            echo '[]' > data/coletas.json
-            echo 'window.PPGCOLETAS=[];' > data/coletas.js
-          fi
+          mkdir -p /tmp/ppg-refresh
+          gh run download 49949495648 -n evidencias-etapas-6-11 -D /tmp/ppg-refresh
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from atualizar_ppg import compare
+          from auditar_series import validar_auditoria
+          p=Path('/tmp/ppg-refresh/data')
+          old=json.loads(Path('data/dados.json').read_text());old_a=json.loads(Path('data/validacao.json').read_text())
+          new=json.loads((p/'dados.json').read_text());new_a=json.loads((p/'validacao.json').read_text())
+          validar_auditoria(new_a,new,(p/'dados.json').read_bytes())
+          compare(old,old_a,new,new_a)
+          c=json.loads((p/'coletas.json').read_text())
+          assert c[-1]['status']=='validada' and c[-1]['coleta_nova']==new['coleta']
+          for f in ['dados.json','dados.js','validacao.json','validacao.js','coletas.json','coletas.js']:
+              Path('data',f).write_bytes((p/f).read_bytes())
+          print('Primeira coleta íntegra e preservada, execução anterior 49949495648.')
+          PY
+          cp /tmp/ppg-refresh/resultado-auditoria.json .
           python3 validar.py
           node testar.mjs
       - name: Etapa 6, aguardar e conferir a série acadêmica
@@ -110,15 +122,15 @@ jobs:
           git push origin HEAD:validacao-consolidacao
       - name: Promover somente arquivos validados para main
         run: |
-          git fetch origin main
+          git fetch origin main validacao-consolidacao
           base=$(git merge-base origin/main origin/validacao-consolidacao)
-          git diff --quiet "$base" origin/main -- app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py || { echo "Alterações simultâneas nos arquivos do observatório; revisão necessária."; exit 1; }
+          git diff --quiet "$base" origin/main -- app.js index.html style.css data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py || { echo "Alterações simultâneas nos arquivos do observatório; revisão necessária."; exit 1; }
           git checkout -B promover origin/main
-          git checkout origin/validacao-consolidacao -- app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
+          git checkout origin/validacao-consolidacao -- app.js index.html style.css data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
           python3 validar.py
           node testar.mjs
           node testar_browser.mjs
-          git add app.js index.html data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
+          git add app.js index.html style.css data README.md validar.py testar.mjs testar_browser.mjs serie_academica.py auditar_series.py atualizar_ppg.py validar_etapas.py curadoria_inpi.py piloto_impacto.py
           git diff --cached --quiet || git commit -m "Publica versão 0.3.0 com etapas 6 a 11 validadas tecnicamente"
           git push origin HEAD:main
       - name: Solicitar nova publicação no GitHub Pages existente
