@@ -1,0 +1,56 @@
+name: Atualização semanal validada PPGBiotec
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: ppgbiotec-atualizacao-semanal
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir a fotografia anterior
+        run: |
+          python3 validar.py
+          node --check app.js
+          node testar.mjs
+      - name: Coletar, validar e preservar em falha
+        run: python3 atualizar_ppg.py
+      - name: Guardar diagnóstico da execução
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-atualizacao
+          path: |
+            resultado-auditoria.json
+            data/validacao.json
+      - name: Registrar coleta validada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dados.json data/dados.js data/validacao.json data/validacao.js data/coletas.json data/coletas.js
+          git diff --cached --quiet || git commit -m "Coleta semanal PPGBiotec validada"
+          git push origin HEAD:main
+      - name: Solicitar e verificar atualização do GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          expected=$(git rev-parse HEAD)
+          for i in $(seq 1 30); do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.status' || echo unknown)
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit' || echo unknown)
+            if [ "$sha" = "$expected" ] && [ "$status" = built ]; then
+              echo "Publicação confirmada para a coleta validada."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Publicação ainda não confirmada; a coleta validada está no repositório."
+          exit 1
