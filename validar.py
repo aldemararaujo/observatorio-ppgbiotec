@@ -25,3 +25,6 @@ if validation.exists():
     assert mirror.exists() and json.loads(mirror.read_text().removeprefix('window.PPGAUDIT=').strip().removesuffix(';'))==audit
     validar_auditoria(audit,d,(p/'data/dados.json').read_bytes())
     print('Auditoria de séries e vínculos: OK')
+
+from validar_etapas import validate
+validate()
